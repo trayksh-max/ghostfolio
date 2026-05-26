@@ -483,6 +483,8 @@ export abstract class PortfolioCalculator {
 
     let lastKnownBalance = new Big(0);
 
+    const lastKnownValues: { [symbol: string]: { [metric: string]: Big } } = {};
+
     for (const dateString of chartDates) {
       if (accountBalanceItemsMap[dateString] !== undefined) {
         // If there's an exact balance for this date, update lastKnownBalance
@@ -495,39 +497,38 @@ export abstract class PortfolioCalculator {
       for (const symbol of Object.keys(valuesBySymbol)) {
         const symbolValues = valuesBySymbol[symbol];
 
-        const currentValue =
-          symbolValues.currentValues?.[dateString] ?? new Big(0);
+        if (!lastKnownValues[symbol]) {
+          lastKnownValues[symbol] = {};
+        }
 
-        const currentValueWithCurrencyEffect =
-          symbolValues.currentValuesWithCurrencyEffect?.[dateString] ??
-          new Big(0);
+        const metrics = {
+          currentValue: 'currentValues',
+          currentValueWithCurrencyEffect: 'currentValuesWithCurrencyEffect',
+          investmentValueAccumulated: 'investmentValuesAccumulated',
+          investmentValueAccumulatedWithCurrencyEffect: 'investmentValuesAccumulatedWithCurrencyEffect',
+          investmentValueWithCurrencyEffect: 'investmentValuesWithCurrencyEffect',
+          netPerformanceValue: 'netPerformanceValues',
+          netPerformanceValueWithCurrencyEffect: 'netPerformanceValuesWithCurrencyEffect',
+          timeWeightedInvestmentValue: 'timeWeightedInvestmentValues',
+          timeWeightedInvestmentValueWithCurrencyEffect: 'timeWeightedInvestmentValuesWithCurrencyEffect',
+        };
 
-        const investmentValueAccumulated =
-          symbolValues.investmentValuesAccumulated?.[dateString] ?? new Big(0);
+        for (const [key, mapKey] of Object.entries(metrics)) {
+          const val = symbolValues[mapKey as keyof typeof symbolValues]?.[dateString];
+          if (val !== undefined) {
+            lastKnownValues[symbol][key] = val;
+          }
+        }
 
-        const investmentValueAccumulatedWithCurrencyEffect =
-          symbolValues.investmentValuesAccumulatedWithCurrencyEffect?.[
-            dateString
-          ] ?? new Big(0);
-
-        const investmentValueWithCurrencyEffect =
-          symbolValues.investmentValuesWithCurrencyEffect?.[dateString] ??
-          new Big(0);
-
-        const netPerformanceValue =
-          symbolValues.netPerformanceValues?.[dateString] ?? new Big(0);
-
-        const netPerformanceValueWithCurrencyEffect =
-          symbolValues.netPerformanceValuesWithCurrencyEffect?.[dateString] ??
-          new Big(0);
-
-        const timeWeightedInvestmentValue =
-          symbolValues.timeWeightedInvestmentValues?.[dateString] ?? new Big(0);
-
-        const timeWeightedInvestmentValueWithCurrencyEffect =
-          symbolValues.timeWeightedInvestmentValuesWithCurrencyEffect?.[
-            dateString
-          ] ?? new Big(0);
+        const currentValue = lastKnownValues[symbol]['currentValue'] ?? new Big(0);
+        const currentValueWithCurrencyEffect = lastKnownValues[symbol]['currentValueWithCurrencyEffect'] ?? new Big(0);
+        const investmentValueAccumulated = lastKnownValues[symbol]['investmentValueAccumulated'] ?? new Big(0);
+        const investmentValueAccumulatedWithCurrencyEffect = lastKnownValues[symbol]['investmentValueAccumulatedWithCurrencyEffect'] ?? new Big(0);
+        const investmentValueWithCurrencyEffect = lastKnownValues[symbol]['investmentValueWithCurrencyEffect'] ?? new Big(0);
+        const netPerformanceValue = lastKnownValues[symbol]['netPerformanceValue'] ?? new Big(0);
+        const netPerformanceValueWithCurrencyEffect = lastKnownValues[symbol]['netPerformanceValueWithCurrencyEffect'] ?? new Big(0);
+        const timeWeightedInvestmentValue = lastKnownValues[symbol]['timeWeightedInvestmentValue'] ?? new Big(0);
+        const timeWeightedInvestmentValueWithCurrencyEffect = lastKnownValues[symbol]['timeWeightedInvestmentValueWithCurrencyEffect'] ?? new Big(0);
 
         accumulatedValuesByDate[dateString] = {
           investmentValueWithCurrencyEffect: (
